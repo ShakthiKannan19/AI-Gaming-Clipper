@@ -1,0 +1,80 @@
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.envdir/
+
+# Credentials and secret-bearing environment files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*cookie*
+*credentials*
+secrets*
+.secrets/
+
+# User footage and downloaded media
+raw/
+footage/
+media/
+inputs/
+fixtures/raw/*
+!fixtures/raw/.gitkeep
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.m4v
+*.mpeg
+*.mpg
+*.ts
+
+# Extracted/generated audio
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.opus
+
+# Models and caches
+models/
+.cache/
+cache/
+
+# Temporary and partial processing/download data
+work/
+tmp/
+temp/
+*.part
+*.partial
+*.partial.*
+*.tmp
+*.lock
+
+# Private generated transcripts and manifests
+transcripts/
+*.srt
+*.ass
+*.vtt
+*.transcript.json
+jobs/
+
+# Generated video output
+outputs/
+exports/shorts/*
+!exports/shorts/.gitkeep
+
+# Runtime artifacts
+*.log
+*.pid
+.DS_Store
+!uv.lock

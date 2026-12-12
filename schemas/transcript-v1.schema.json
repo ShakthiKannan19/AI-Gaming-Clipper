@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/transcript-v1.schema.json",
+  "title": "AI Gaming Clipper chunk transcript",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "source", "model", "configuration", "chunk", "processing", "segments"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "job_id": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["identity", "duration_seconds"],
+      "properties": {
+        "identity": {"type": "string", "minLength": 1},
+        "duration_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "revision", "package", "package_version"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "package": {"const": "faster-whisper"},
+        "package_version": {"type": "string", "minLength": 1}
+      }
+    },
+    "configuration": {
+      "type": "object", "additionalProperties": false,
+      "required": ["model_name", "model_revision", "language", "task", "device", "compute_type", "cpu_threads", "num_workers", "word_timestamps", "vad_filter", "vad_parameters"],
+      "properties": {
+        "model_name": {"type": "string"}, "model_revision": {"type": "string"},
+        "language": {"type": "string"}, "task": {"const": "transcribe"},
+        "device": {"const": "cpu"}, "compute_type": {"const": "int8"},
+        "cpu_threads": {"type": "integer", "minimum": 1}, "num_workers": {"const": 1},
+        "word_timestamps": {"type": "boolean"}, "vad_filter": {"type": "boolean"},
+        "vad_parameters": {"type": "object"}
+      }
+    },
+    "chunk": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chunk_id", "start_seconds", "end_seconds", "audio_sha256"],
+      "properties": {
+        "chunk_id": {"type": "string", "pattern": "^chunk-[0-9]{5}$"},
+        "start_seconds": {"type": "number", "minimum": 0},
+        "end_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "audio_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "processing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "completed_at", "language", "language_probability", "duration_after_vad_seconds"],
+      "properties": {
+        "status": {"const": "complete"}, "completed_at": {"type": "string", "format": "date-time"},
+        "language": {"type": ["string", "null"]},
+        "language_probability": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "duration_after_vad_seconds": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["segment_id", "start_seconds", "end_seconds", "text", "words", "metrics"],
+        "properties": {
+          "segment_id": {"type": "string", "minLength": 1},
+          "start_seconds": {"type": "number", "minimum": 0}, "end_seconds": {"type": "number", "minimum": 0},
+          "text": {"type": "string"},
+          "words": {"type": ["array", "null"], "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["start_seconds", "end_seconds", "text", "probability"],
+            "properties": {
+              "start_seconds": {"type": "number", "minimum": 0}, "end_seconds": {"type": "number", "minimum": 0},
+              "text": {"type": "string"}, "probability": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+            }
+          }},
+          "metrics": {"type": "object", "additionalProperties": false,
+            "required": ["avg_logprob", "no_speech_prob", "compression_ratio"],
+            "properties": {
+              "avg_logprob": {"type": ["number", "null"]},
+              "no_speech_prob": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+              "compression_ratio": {"type": ["number", "null"], "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}
