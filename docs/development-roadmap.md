@@ -17,9 +17,33 @@ Use the existing Faster Whisper multilingual `small` model with CPU INT8, four C
 **Exit:** a permitted English sample transcribes sequentially; checkpoints resume; raw English transcript and word timestamps are preserved; measured CPU/RAM and manually reviewed English quality are reported.
 
 ## Phase 4 — automatic highlight detection
-Implement Mode A deterministic candidate generation/ranking from transcript, speech activity, audio intensity/reaction indicators and sparse visual motion/scene/static evidence. Use explainable scores, confidence and reasons; do not treat peaks or motion alone as semantic evidence. Suppress duplicates and overlaps.
+### Phase 4.1 — technical design
+Define the local architecture, normalized signal scoring, candidate contract, bounded-memory processing, checkpointing and test plan. The current proposal is in `docs/highlight-detection-design.md`, `docs/highlight-scoring-rules.md`, and `schemas/highlight-candidates-v1.schema.json`; `reports/phase-4-design-report.md` records its approved status.
 
-**Exit:** a 10-minute sample yields 3–5 clips only if enough candidates meet quality threshold; reviewed precision/missed moments are logged.
+### Phase 4.2 — transcript analysis (component complete; user-approved)
+Implement the approved deterministic transcript-analysis component as a distinct intermediate event stage. Preserve absolute ASR text/times, use explainable normalized transcript scores, and keep unavailable audio/visual signals explicit. Process transcript checkpoints sequentially with source/config validation, atomic per-chunk event checkpoints, and seam context. The current implementation is reported in `reports/phase-4-transcript-analysis-report.md`; transcript events are not final combined highlight candidates.
+
+**Transcript-stage exit:** completed English checkpoints produce deterministic timestamped transcript events; malformed/missing checkpoints recover safely; tests cover seams and long sequential inputs. Component approved. General highlight accuracy remains unverified.
+
+### Phase 4.2.1 — transcript evidence stabilization (component complete; user-approved)
+Reduce punctuation-driven and isolated-reaction score inflation; expose weak/moderate/strong evidence; preserve weak cues for later corroboration; report exact trigger and supporting utterance intervals separately; invalidate checkpoints when the analyzer rules version changes. Results are in `reports/phase-4-transcript-stabilization-report.md`. Synthetic tests and the single existing Outlast transcript do not establish general real-world accuracy.
+
+### Phase 4.3 — audio activity analysis (component complete; user-approved)
+Implement streaming, adaptive audio activity events from the existing WAV chunks. Keep transcript and visual signals explicitly unavailable; do not fuse scores or produce final clips. The user approved this component as PASS. Checkpoint recovery and 102 tests passed. Semantic highlight accuracy remains unverified and is reserved for Phase 4.6; see `reports/phase-4-audio-analysis-report.md`.
+
+### Phase 4.4 — sparse visual activity analysis (component complete; user-approved)
+Implement configurable sparse FFmpeg/PyAV frame sampling and lightweight motion/scene-change features. The user approved Phase 4.4 as PASS for component-level completion. The approved design proposed 0.5 FPS at 160×90; Phase 4.4 evaluated the requested 2 FPS initial setting. Keep this an intermediate visual signal, separate from final candidates. General accuracy and long-video performance remain unverified; see `reports/phase-4-visual-analysis-report.md`.
+
+### Phase 4.5 — multimodal evidence fusion (component complete; user-approved)
+Validate existing transcript/audio/visual checkpoints; correlate events using configurable modality-pair windows; score with the 40/30/20/10 experimental baseline and 40/35/15/10 lower-visual alternative; construct source-bounded 20–60 second clips; preserve dialogue context; rank and suppress overlaps; checkpoint candidate proposals and keep bounded rejection explanations. The user approved Phase 4.5 as PASS for component-level completion. Both weight sets remain experimental; general highlight accuracy, production weights and long-video performance are unverified. Results are in `reports/phase-4-combined-scoring-report.md`.
+
+### Phase 4.6 — general highlight accuracy validation (future)
+Evaluate accuracy across permitted, manually reviewed gameplay with annotated true positives, false positives and misses. Phase 4.2/4.2.1 component approval and synthetic/single-transcript checks do not establish general highlight accuracy.
+
+#### Phase 4.6.1 — evaluation framework preparation (complete; user-approved)
+The user approved Phase 4.6.1 as PASS. Its blinded manual-reference annotation contract and deterministic one-to-one temporal evaluation are documented in `docs/highlight-evaluation-plan.md`. The 40/30/20/10 baseline and 40/35/15/10 alternative remain unchanged.
+
+**Phase 4 exit:** candidate quality and missed moments are reviewed; approved candidates produce decodable clips with verified boundaries, captions, crop and source immutability.
 
 ## Phase 5 — English captions
 Add editable English captions from the raw English transcript and word timestamps, with manual corrections for punctuation, casing and gaming names. Do not invent or translate dialogue. Tamil/Tanglish caption generation is deferred to a future version.

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/manual-highlight-annotations-v1.schema.json",
+  "title": "AI Gaming Clipper blinded manual highlight references",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "annotation_status", "source_identity", "source_duration_seconds",
+    "recording_category", "no_meaningful_highlights", "annotations"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "annotation_status": {"enum": ["incomplete", "complete"]},
+    "source_identity": {"type": "string", "minLength": 1, "maxLength": 512},
+    "source_duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "recording_category": {"enum": ["horror", "funny", "competitive", "calm"]},
+    "reviewer_id": {"type": "string", "maxLength": 128},
+    "no_meaningful_highlights": {"type": ["boolean", "null"]},
+    "annotations": {
+      "type": "array", "maxItems": 500,
+      "items": {"$ref": "#/$defs/annotation"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"annotation_status": {"const": "complete"}}, "required": ["annotation_status"]},
+      "then": {"properties": {"no_meaningful_highlights": {"type": "boolean"}}}
+    },
+    {
+      "if": {"properties": {"annotation_status": {"const": "complete"}, "no_meaningful_highlights": {"const": true}}, "required": ["annotation_status", "no_meaningful_highlights"]},
+      "then": {"properties": {"annotations": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"annotation_status": {"const": "complete"}, "no_meaningful_highlights": {"const": false}}, "required": ["annotation_status", "no_meaningful_highlights"]},
+      "then": {"properties": {"annotations": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"annotation_status": {"const": "incomplete"}}, "required": ["annotation_status"]},
+      "then": {"properties": {"no_meaningful_highlights": {"type": "null"}}}
+    }
+  ],
+  "$defs": {
+    "annotation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["highlight_id", "event_start_seconds", "event_end_seconds", "category", "interest_reason", "required_context"],
+      "properties": {
+        "highlight_id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "event_start_seconds": {"type": "number", "minimum": 0},
+        "event_end_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "category": {"enum": [
+          "excitement", "funny_dialogue_candidate", "surprise", "frustration", "panic",
+          "celebration", "gaming_slang", "interesting_conversation", "unexpected_reaction", "mixed"
+        ]},
+        "interest_reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "required_context": {
+          "type": "object", "additionalProperties": false,
+          "required": ["before_seconds", "after_seconds", "notes"],
+          "properties": {
+            "before_seconds": {"type": "number", "minimum": 0},
+            "after_seconds": {"type": "number", "minimum": 0},
+            "notes": {"type": "string", "maxLength": 1000}
+          }
+        },
+        "importance_rating": {"type": "integer", "minimum": 1, "maximum": 5},
+        "reviewer_notes": {"type": "string", "maxLength": 2000}
+      }
+    }
+  }
+}

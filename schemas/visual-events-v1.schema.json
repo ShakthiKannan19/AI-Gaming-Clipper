@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/visual-events-v1.schema.json",
+  "title": "AI Gaming Clipper visual activity events",
+  "type": "object",
+  "required": ["schema_version", "analysis_stage", "job_id", "source", "analyzer", "available_signals", "unavailable_signals", "chunk_statuses", "events", "status", "analysis_warnings"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "analysis_stage": {"const": "visual_analysis"},
+    "job_id": {"type": "string", "minLength": 1},
+    "source": {"type": "object", "required": ["identity", "sha256", "duration_seconds"], "properties": {"identity": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "duration_seconds": {"type": "number", "exclusiveMinimum": 0}}, "additionalProperties": false},
+    "analyzer": {"type": "object", "required": ["name", "version", "config_sha256", "configuration"], "properties": {"name": {"const": "sparse-visual-activity"}, "version": {"type": "string"}, "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "configuration": {"type": "object"}}, "additionalProperties": false},
+    "available_signals": {"const": ["visual"]},
+    "unavailable_signals": {"const": ["transcript", "audio"]},
+    "chunk_statuses": {"type": "array", "items": {"type": "object"}},
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "status": {"enum": ["complete", "partial", "no_meaningful_visual_events"]},
+    "analysis_warnings": {"type": "array", "items": {"type": "object", "required": ["chunk_id", "code"], "properties": {"chunk_id": {"type": "string"}, "code": {"type": "string"}}, "additionalProperties": false}}
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["event_id", "source_identity", "chunk_ids", "start_seconds", "end_seconds", "peak_timestamp_seconds", "category", "features", "visual_score", "evidence_strength", "selection_reasons", "quality_warnings", "available_signals", "unavailable_signals"],
+      "properties": {
+        "event_id": {"type": "string", "minLength": 1}, "source_identity": {"type": "string"},
+        "chunk_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "start_seconds": {"type": "number", "minimum": 0}, "end_seconds": {"type": "number", "minimum": 0},
+        "peak_timestamp_seconds": {"type": "number", "minimum": 0},
+        "category": {"enum": ["scene_change_candidate", "brightness_transition", "visual_activity_burst", "sustained_visual_activity"]},
+        "features": {"type": "object"}, "visual_score": {"type": "number", "minimum": 0, "maximum": 100},
+        "evidence_strength": {"enum": ["weak", "moderate", "strong"]},
+        "selection_reasons": {"type": "array", "items": {"type": "object"}},
+        "quality_warnings": {"type": "array", "items": {"type": "string"}},
+        "available_signals": {"const": ["visual"]}, "unavailable_signals": {"const": ["transcript", "audio"]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

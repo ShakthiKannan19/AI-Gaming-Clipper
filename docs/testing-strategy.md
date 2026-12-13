@@ -23,3 +23,5 @@ Every duration: sequential bounded processing; complete and monotonic timestamps
 
 ## Quality evaluation
 Review high-ranked and sampled rejected candidates for humour/context, conversational completeness, reaction/event evidence, crop quality, transcript/caption accuracy and duplicate status. Track precision-at-k and misses. Basic signal metrics are ranking clues, not proof of entertaining content.
+
+For real gameplay highlight evaluation, author versioned manual event annotations independently while blind to detector candidates; complete that reference before generating or reviewing detector outputs. Keep calibration and held-out source identities separate. Use the Phase 4.6.1 utility for deterministic one-to-one temporal matching, report the overlap threshold, and keep subjective ratings outside automated metrics. A reviewed source with no meaningful highlights is a valid reference case. Do not claim accuracy until permitted sources have been reviewed and the reference set and matching protocol are reported.

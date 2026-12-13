@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/audio-events-v1.schema.json",
+  "title": "AI Gaming Clipper intermediate audio activity event package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "analysis_stage", "job_id", "source", "analyzer", "available_signals", "unavailable_signals", "chunk_statuses", "events", "status", "analysis_warnings"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "analysis_stage": {"const": "audio_analysis"},
+    "job_id": {"type": "string", "minLength": 1},
+    "source": {"type": "object", "additionalProperties": false, "required": ["identity", "duration_seconds"], "properties": {"identity": {"type": "string", "minLength": 1}, "duration_seconds": {"type": "number", "exclusiveMinimum": 0}}},
+    "analyzer": {"type": "object", "additionalProperties": false, "required": ["name", "version", "config_sha256", "configuration"], "properties": {"name": {"const": "adaptive-audio-activity"}, "version": {"type": "string", "minLength": 1}, "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "configuration": {"type": "object"}}},
+    "available_signals": {"const": ["audio"]},
+    "unavailable_signals": {"const": ["transcript", "visual"]},
+    "chunk_statuses": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["chunk_id", "status", "windows_processed", "silent_windows", "clipped_samples", "events"], "properties": {"chunk_id": {"type": "string", "pattern": "^chunk-[0-9]{5}$"}, "status": {"enum": ["processed", "reused", "invalid_input"]}, "windows_processed": {"type": "integer", "minimum": 0}, "silent_windows": {"type": "integer", "minimum": 0}, "clipped_samples": {"type": "integer", "minimum": 0}, "events": {"type": "integer", "minimum": 0}}}},
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "status": {"enum": ["complete", "partial", "no_meaningful_audio_events"]},
+    "analysis_warnings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["chunk_id", "code"], "properties": {"chunk_id": {"type": "string"}, "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"}}}}
+  },
+  "$defs": {
+    "reason": {"type": "object", "additionalProperties": false, "required": ["code", "detail"], "properties": {"code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"}, "detail": {"type": "string", "minLength": 1, "maxLength": 300}}},
+    "event": {
+      "type": "object", "additionalProperties": false,
+      "required": ["event_id", "source_identity", "chunk_ids", "start_seconds", "end_seconds", "peak_timestamp_seconds", "category", "features", "audio_score", "evidence_strength", "selection_reasons", "quality_warnings"],
+      "properties": {
+        "event_id": {"type": "string", "pattern": "^ae-[0-9a-f]{16}$"},
+        "source_identity": {"type": "string", "minLength": 1},
+        "chunk_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^chunk-[0-9]{5}$"}},
+        "start_seconds": {"type": "number", "minimum": 0},
+        "end_seconds": {"type": "number", "minimum": 0},
+        "peak_timestamp_seconds": {"type": "number", "minimum": 0},
+        "category": {"enum": ["short_audio_burst", "sudden_energy_change", "sustained_high_energy", "relative_energy_rise"]},
+        "features": {"type": "object", "additionalProperties": false, "required": ["max_rms_dbfs", "max_peak_amplitude", "max_relative_deviation_z", "max_relative_energy", "max_sudden_change", "max_peak_deviation", "max_persistence", "silence_fraction", "clipped_fraction", "active_windows"], "properties": {"max_rms_dbfs": {"type": "number", "minimum": -96, "maximum": 0}, "max_peak_amplitude": {"type": "number", "minimum": 0, "maximum": 1}, "max_relative_deviation_z": {"type": "number", "minimum": 0}, "max_relative_energy": {"type": "number", "minimum": 0, "maximum": 1}, "max_sudden_change": {"type": "number", "minimum": 0, "maximum": 1}, "max_peak_deviation": {"type": "number", "minimum": 0, "maximum": 1}, "max_persistence": {"type": "number", "minimum": 0, "maximum": 1}, "silence_fraction": {"type": "number", "minimum": 0, "maximum": 1}, "clipped_fraction": {"type": "number", "minimum": 0, "maximum": 1}, "active_windows": {"type": "integer", "minimum": 1}}},
+        "audio_score": {"type": "number", "minimum": 0, "maximum": 100},
+        "evidence_strength": {"enum": ["weak", "moderate", "strong"]},
+        "selection_reasons": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "#/$defs/reason"}},
+        "quality_warnings": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    }
+  }
+}

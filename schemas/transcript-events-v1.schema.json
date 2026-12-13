@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/transcript-events-v1.schema.json",
+  "title": "AI Gaming Clipper intermediate transcript event package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "analysis_stage", "job_id", "source", "analyzer",
+    "available_signals", "unavailable_signals", "chunk_statuses", "events",
+    "status", "analysis_warnings"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.1"},
+    "analysis_stage": {"const": "transcript_analysis"},
+    "job_id": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["identity", "duration_seconds"],
+      "properties": {
+        "identity": {"type": "string", "minLength": 1},
+        "duration_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "analyzer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "version", "config_sha256", "configuration"],
+      "properties": {
+        "name": {"const": "transcript-highlight-analysis"},
+        "version": {"type": "string", "minLength": 1},
+        "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "configuration": {"type": "object"}
+      }
+    },
+    "available_signals": {"const": ["transcript"]},
+    "unavailable_signals": {"const": ["audio", "visual"]},
+    "chunk_statuses": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["chunk_id", "status"],
+        "properties": {
+          "chunk_id": {"type": "string", "pattern": "^chunk-[0-9]{5}$"},
+          "status": {"enum": ["processed", "reused", "invalid_input"]},
+          "events": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "status": {"enum": ["complete", "partial", "no_meaningful_highlights"]},
+    "analysis_warnings": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["chunk_id", "code"],
+        "properties": {
+          "chunk_id": {"type": "string"},
+          "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "event_id", "source_identity", "start_seconds", "end_seconds",
+        "category", "transcript_score", "evidence_strength", "trigger_start_seconds",
+        "trigger_end_seconds", "transcript_context", "selection_reasons",
+        "evidence", "available_signals", "unavailable_signals", "quality_warnings"
+      ],
+      "properties": {
+        "event_id": {"type": "string", "pattern": "^te-[0-9a-f]{16}$"},
+        "source_identity": {"type": "string", "minLength": 1},
+        "start_seconds": {"type": "number", "minimum": 0, "description": "Bounds of the complete supporting ASR segment or dialogue span; ASR segments can contain multiple utterances."},
+        "end_seconds": {"type": "number", "minimum": 0},
+        "category": {
+          "enum": [
+            "excitement", "funny_dialogue_candidate", "surprise", "frustration",
+            "panic", "celebration", "gaming_slang", "interesting_conversation",
+            "unexpected_reaction"
+          ]
+        },
+        "transcript_score": {"type": "number", "minimum": 0, "maximum": 100},
+        "evidence_strength": {"enum": ["weak", "moderate", "strong"]},
+        "trigger_start_seconds": {"type": "number", "minimum": 0, "description": "Original ASR word/segment time for the cue that triggered this event."},
+        "trigger_end_seconds": {"type": "number", "minimum": 0},
+        "transcript_context": {
+          "type": "array", "maxItems": 10,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["segment_id", "start_seconds", "end_seconds", "text"],
+            "properties": {
+              "segment_id": {"type": "string", "minLength": 1},
+              "start_seconds": {"type": "number", "minimum": 0},
+              "end_seconds": {"type": "number", "minimum": 0},
+              "text": {"type": "string", "maxLength": 16000}
+            }
+          }
+        },
+        "selection_reasons": {
+          "type": "array", "minItems": 1, "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["code", "detail"],
+            "properties": {
+              "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"},
+              "detail": {"type": "string", "minLength": 1, "maxLength": 300}
+            }
+          }
+        },
+        "evidence": {
+          "type": "array", "minItems": 1, "maxItems": 100,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["code", "start_seconds", "end_seconds", "segment_ids"],
+            "properties": {
+              "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"},
+              "start_seconds": {"type": "number", "minimum": 0},
+              "end_seconds": {"type": "number", "minimum": 0},
+              "segment_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true}
+            }
+          }
+        },
+        "available_signals": {"const": ["transcript"]},
+        "unavailable_signals": {"const": ["audio", "visual"]},
+        "quality_warnings": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    }
+  }
+}

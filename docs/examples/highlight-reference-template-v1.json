@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "annotation_status": "complete",
+  "source_identity": "synthetic-only-sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "source_duration_seconds": 600.0,
+  "recording_category": "horror",
+  "reviewer_id": "synthetic-example",
+  "no_meaningful_highlights": false,
+  "annotations": [
+    {
+      "highlight_id": "ref-0001",
+      "event_start_seconds": 142.4,
+      "event_end_seconds": 148.1,
+      "category": "surprise",
+      "interest_reason": "Synthetic example: a sudden threat interrupts a calm exploration sequence.",
+      "required_context": {
+        "before_seconds": 5.0,
+        "after_seconds": 8.0,
+        "notes": "Keep the quiet approach before the threat and the immediate reaction afterward."
+      },
+      "importance_rating": 4,
+      "reviewer_notes": "Invented template values only; not a real gameplay annotation."
+    }
+  ]
+}

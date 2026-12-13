@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-gaming-clipper.local/schemas/highlight-candidates-v1.schema.json",
+  "title": "AI Gaming Clipper highlight candidate package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "source", "detector", "status", "candidates"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "job_id": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "duration_seconds"],
+      "properties": {
+        "identity": {"type": "string", "minLength": 1},
+        "duration_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "config_sha256"],
+      "properties": {
+        "name": {"const": "gaming-highlight-analysis"},
+        "version": {"type": "string", "minLength": 1},
+        "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "status": {"enum": ["complete", "no_meaningful_highlights"]},
+    "candidates": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/candidate"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "no_meaningful_highlights"}}},
+      "then": {"properties": {"candidates": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "complete"}}},
+      "then": {"properties": {"candidates": {"minItems": 1}}}
+    }
+  ],
+  "$defs": {
+    "signal": {"enum": ["transcript", "audio", "visual", "context"]},
+    "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id", "source_identity", "start_seconds", "end_seconds",
+        "duration_seconds", "primary_event_timestamp_seconds", "category",
+        "supporting_event_ids", "transcript_context", "signal_scores",
+        "combined_score", "evidence_strength", "selection_reasons", "available_signals",
+        "missing_signals", "quality_warnings", "evidence", "ranking_position"
+      ],
+      "properties": {
+        "candidate_id": {"type": "string", "pattern": "^cand-[0-9a-f]{16}$"},
+        "source_identity": {"type": "string", "minLength": 1},
+        "start_seconds": {"type": "number", "minimum": 0},
+        "end_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "duration_seconds": {"type": "number", "minimum": 20, "maximum": 60},
+        "primary_event_timestamp_seconds": {"type": "number", "minimum": 0},
+        "supporting_event_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "evidence_strength": {"enum": ["weak", "moderate", "strong"]},
+        "ranking_position": {"type": "integer", "minimum": 1},
+        "category": {
+          "enum": [
+            "excitement", "funny_dialogue_candidate", "surprise", "frustration", "panic",
+            "celebration", "gaming_slang", "interesting_conversation",
+            "unexpected_reaction", "mixed"
+          ]
+        },
+        "transcript_context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "start_seconds", "end_seconds", "segment_ids"],
+          "properties": {
+            "text": {"type": "string", "maxLength": 4000},
+            "start_seconds": {"type": "number", "minimum": 0},
+            "end_seconds": {"type": "number", "minimum": 0},
+            "segment_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "maxItems": 100}
+          }
+        },
+        "signal_scores": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["transcript", "audio", "visual", "context"],
+          "properties": {
+            "transcript": {"$ref": "#/$defs/score"},
+            "audio": {"$ref": "#/$defs/score"},
+            "visual": {"$ref": "#/$defs/score"},
+            "context": {"$ref": "#/$defs/score"}
+          }
+        },
+        "combined_score": {"type": "number", "minimum": 0, "maximum": 100},
+        "selection_reasons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "detail"],
+            "properties": {
+              "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"},
+              "detail": {"type": "string", "minLength": 1, "maxLength": 300}
+            }
+          }
+        },
+        "available_signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}, "uniqueItems": true},
+        "missing_signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}, "uniqueItems": true},
+        "quality_warnings": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"}, "uniqueItems": true, "maxItems": 30},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["signal", "code", "start_seconds", "end_seconds", "score"],
+            "properties": {
+              "signal": {"$ref": "#/$defs/signal"},
+              "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$"},
+              "start_seconds": {"type": "number", "minimum": 0},
+              "end_seconds": {"type": "number", "minimum": 0},
+              "score": {"type": "number", "minimum": 0, "maximum": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}
